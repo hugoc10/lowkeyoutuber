@@ -217,3 +217,12 @@ def test_captions_never_overlap():
             ev = [(t(l.split(",")[1]), t(l.split(",")[2])) for l in r.build_ass(words, W, H, style).splitlines()
                   if l.startswith("Dialogue:")]
             assert len(ev) > 1 and all(a[1] <= b[0] for a, b in zip(ev, ev[1:])), (style, W, H)
+
+
+def test_last_tts_word_past_the_audio_is_kept_but_cut_words_are_not():
+    import render as r
+    words = [{"w": "hola", "s": 0.1, "e": 0.5}, {"w": "mundo.", "s": 0.6, "e": 1.08}]   # audio is 1.0 s long
+    whole = r.clip_words(words, 0.0, 1.0, 1.0, 10.0)        # the whole file: nothing is cut
+    assert [w["w"] for w in whole] == ["hola", "mundo."] and whole[-1]["e"] == 11.0
+    cut = r.clip_words(words, 0.0, 0.8, 1.0, 0.0)           # cut at 0.8 s, in the middle of "mundo."
+    assert [w["w"] for w in cut] == ["hola"]

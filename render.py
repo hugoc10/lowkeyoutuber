@@ -101,6 +101,20 @@ def load_words(path, m):
         return []
 
 
+def clip_words(words, a, d, file_dur, shift):
+    """The words heard in [a, a + d) of a source, moved to start at shift on the timeline. A word must end
+    inside that part, so a cut clip doesn't caption a word that is cut off; but when the part runs to the
+    end of the file nothing is cut, and TTS timings can put the last word's end a little past the audio
+    (ElevenLabs: ~0.08 s), so there a word that starts inside is kept, ending with the file."""
+    end = a + d
+    to_file_end = bool(file_dur) and end >= file_dur - 0.05
+    out = []
+    for w in words:
+        if w["s"] >= a - 0.05 and (w["e"] <= end + 0.05 or (to_file_end and w["s"] < end)):
+            out.append({"w": w["w"], "s": shift + w["s"] - a, "e": shift + min(w["e"], end) - a})
+    return out
+
+
 def plan(path, pj, fmt=None):
     """Video items with absolute start times, audio items, total length, timeline words."""
     vids, t, words = [], 0.0, []
@@ -123,9 +137,7 @@ def plan(path, pj, fmt=None):
                          track=int(m.get("track", it.get("track", 0))))
             if not image and it.get("audio", True) and info["n_audio"] > entry["track"]:
                 entry["audio_track"] = entry["track"]
-            for w in load_words(path, m):
-                if a - 0.05 <= w["s"] and w["e"] <= a + d + 0.05:
-                    words.append({"w": w["w"], "s": t + w["s"] - a, "e": t + w["e"] - a})
+            words += clip_words(load_words(path, m), a, d, info["dur"], t)
         check_zooms(entry)
         vids.append(entry)
         t += entry["d"]
@@ -162,9 +174,7 @@ def plan(path, pj, fmt=None):
                      "fade_out": float(it.get("fade_out") or 0.0),
                      "gain": float(it.get("gain_db", MUSIC_DB if bus == "music" else 0.0)),
                      "track": int(it.get("track", m.get("track", 0)))})
-        for w in load_words(path, m):
-            if a - 0.05 <= w["s"] and w["e"] <= a + d + 0.05:
-                words.append({"w": w["w"], "s": at + w["s"] - a, "e": at + w["e"] - a})
+        words += clip_words(load_words(path, m), a, d, info["dur"], at)
     words = [w for w in sorted(words, key=lambda w: w["s"]) if w["s"] < total]
     return vids, auds, total, words
 
