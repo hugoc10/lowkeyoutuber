@@ -18,7 +18,7 @@ the toolkit's own venv, which the agent creates and fills as features need them 
 you prefer).
 
 ```
-git clone https://github.com/hugoocoto/lowkeyoutuber
+git clone https://github.com/hugoc10/lowkeyoutuber
 cd lowkeyoutuber
 ./lky backends    # which models it can use on this machine
 ./lky flows       # worked examples of common videos (flows/)
@@ -29,7 +29,7 @@ To use it from the folder with your recordings instead, put the clone's `lky` on
 this for you:
 
 ```
-/plugin marketplace add hugoocoto/lowkeyoutuber
+/plugin marketplace add hugoc10/lowkeyoutuber
 /plugin install lowkeyoutuber@lowkeyoutuber
 ```
 
